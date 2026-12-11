@@ -104,7 +104,7 @@ function events() {
   const name = season(game.duck.row).name; if (game.duck.row > 5 && name !== shownSeason) { if (shownSeason) banner(name); shownSeason = name; }
 }
 function finish(why: 'hit' | 'fox', kind: string) {
-  const score = game.score, was = save.best, best = score > was;
+  const score = game.score, was = bestAtPause ?? save.best, best = score > was;
   save.best = Math.max(was, score); save.rows = Math.max(save.rows, game.best); store();
   $('hint').hidden = true;
   const run = game;
@@ -117,6 +117,7 @@ function finish(why: 'hit' | 'fox', kind: string) {
     show('end');
   }, 1000);
 }
+let bestAtPause: number | null = null;
 let hudTag = '';
 function hud() {
   const n = game.line.length, tag = [game.score, n].join(); if (tag === hudTag) return; hudTag = tag;
@@ -131,10 +132,12 @@ function hints() {
 function banner(text: string, small = '') { const b = $('banner'); b.textContent = text; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 
 function start() {
-  game = new Game(); hudTag = ''; shownSeason = ''; acc = hops = 0; pops.length = bits.length = runaways.length = 0;
+  game = new Game(); bestAtPause = null; hudTag = ''; shownSeason = ''; acc = hops = 0; pops.length = bits.length = runaways.length = 0;
   state = 'play'; show(null); $('hud').hidden = false; hud();
 }
-function pause() { if (state !== 'play') return; state = 'paused'; show('paused'); }
+/** quitting or restarting mid-run still counts towards the best score */
+function keep() { save.best = Math.max(save.best, game.score); save.rows = Math.max(save.rows, game.best); store(); }
+function pause() { if (state !== 'play') return; state = 'paused'; bestAtPause ??= save.best; keep(); show('paused'); }
 function resume() { if (state !== 'paused') return; state = 'play'; show(null); last = performance.now(); }
 const OVER = ['menu', 'how', 'paused', 'end'];
 function show(id: string | null) { for (const o of OVER) $(o).hidden = o !== id; (document.activeElement as HTMLElement | null)?.blur(); sync(); }
