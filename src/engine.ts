@@ -2,7 +2,10 @@
 // Ducklings she finds follow in a line behind her. Anything that hits the line scares off that duckling
 // and every one behind it. Reaching a pond banks the line, and a longer line is worth far more.
 
-export const COLS = 9, SPAN = 24, EDGE = (SPAN - COLS) / 2;   // traffic loops over SPAN cells, centred on the 9 you can stand on
+export const SPAN = 24;   // traffic loops over this many cells, centred on the ones you can stand on
+export let COLS = 9, EDGE = (SPAN - COLS) / 2;
+/** 9 columns on an upright screen, 13 on a wide one. Set it before making a Game. */
+export function setCols(n: 9 | 13) { COLS = n; EDGE = (SPAN - n) / 2; }
 export type LaneKind = 'grass' | 'road' | 'bike' | 'rail' | 'canal' | 'pond';
 export interface Item { off: number; len: number; tint: number }
 export interface Lane { row: number; kind: LaneKind; dir: 1 | -1; speed: number; flow: number; items: Item[]; bush: Set<number>; chick: number; period: number; phase: number; seen: boolean }
@@ -22,10 +25,10 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 export const spot = (b: Bird) => ({ x: b.fx + (b.x - b.fx) * b.h, row: b.fr + (b.row - b.fr) * b.h });
 
 export class Game {
-  t = 0; duck: Bird = { row: 0, x: 4, fr: 0, fx: 4, h: 1, face: 1 }; line: Bird[] = [];
-  best = 0; bonus = 0; banked = 0; cam = -4.5; started = false; over = false;
+  t = 0; duck: Bird = { row: 0, x: (COLS - 1) / 2, fr: 0, fx: (COLS - 1) / 2, h: 1, face: 1 }; line: Bird[] = [];
+  best = 0; bonus = 0; banked = 0; cam = -4.5; view = 19; started = false; over = false;
   events: Event[] = [];
-  private lanes = new Map<number, Lane>(); private made = -12; private r: () => number; private open = 4; private left = 3; private kind: LaneKind = 'grass'; private was: LaneKind = 'grass';
+  private lanes = new Map<number, Lane>(); private made = -12; private r: () => number; private open = (COLS - 1) / 2; private left = 3; private kind: LaneKind = 'grass'; private was: LaneKind = 'grass';
   private want: 'u' | 'd' | 'l' | 'r' | null = null;
 
   constructor(seed = (Math.random() * 1e9) | 0) { this.r = rng(seed); this.lane(30); }
@@ -67,7 +70,7 @@ export class Game {
       // an open column wanders up the screen; bushes never stand on it or where it came from
       const prev = this.open; this.open = Math.max(0, Math.min(COLS - 1, prev + Math.floor(r() * 3) - 1));
       if (row < -1) for (let c = -8; c < COLS + 8; c++) { if (r() < 0.45) L.bush.add(c); }
-      else { const n = row < 2 ? 1 : Math.floor(r() * 3.4); for (let i = 0; i < n; i++) { const c = Math.floor(r() * COLS); if (c !== prev && c !== this.open && !(row < 2 && Math.abs(c - 4) < 2)) L.bush.add(c); } }
+      else { const n = row < 2 ? 1 : Math.floor(r() * 3.4 * COLS / 9); for (let i = 0; i < n; i++) { const c = Math.floor(r() * COLS); if (c !== prev && c !== this.open && !(row < 2 && Math.abs(c - (COLS - 1) / 2) < 2)) L.bush.add(c); } }
       for (let c = 1; c < 9; c++) for (const q of [-c, COLS - 1 + c]) if (r() < 0.4) L.bush.add(q);
       if (row > 1 && r() < (row < 8 ? 0.95 : 0.7)) { const c = Math.floor(r() * COLS); if (!L.bush.has(c)) L.chick = c; }
     }
@@ -78,7 +81,7 @@ export class Game {
   /** trains: -1 nothing, 0..1 lights flashing, or the x of the train's centre */
   train(L: Lane, t = this.t): { warn: boolean; x: number | null } {
     const c = mod(t + L.phase, L.period), pass = 1.5;
-    if (c < pass) return { warn: true, x: L.dir * (-26 + c * (60 / pass)) + 4 };
+    if (c < pass) return { warn: true, x: L.dir * (-26 + c * (60 / pass)) + (COLS - 1) / 2 };
     return { warn: c > L.period - 1.5, x: null };
   }
   static TRAIN = 13;
@@ -93,6 +96,8 @@ export class Game {
     return false;
   }
 
+  /** rows kept below the duck: more behind a long line, so you can see the ducklings at the back */
+  get lead() { return Math.max(4.5, Math.min(this.line.length + 0.8, this.view * 0.5, 9)); }
   press(d: 'u' | 'd' | 'l' | 'r') { if (!this.over) this.want = d; }
   private tryHop() {
     const d = this.want; if (!d || this.duck.h < 0.75) return;
@@ -125,10 +130,11 @@ export class Game {
     }
     // the view creeps up after the first hop, and the fox is never far below it
     const creep = this.started ? 0.22 + 0.38 * Math.min(1, Math.max(0, b.row) / 120) : 0;
-    this.cam = Math.max(this.cam + creep * dt, this.cam + (spot(b).row - 4.5 - this.cam) * Math.min(1, dt * 5));
+    this.cam = Math.max(this.cam + creep * dt, this.cam + (spot(b).row - this.lead - this.cam) * Math.min(1, dt * 4));
     if (b.row < this.cam - 0.4) { this.over = true; this.events.push({ type: 'over', why: 'fox', kind: 'grass' }); return; }
     const on = (q: Bird) => (q.h >= 0.5 ? q.row : Math.round(q.fr));
-    const i = this.line.findIndex(c => this.hit(on(c), spot(c).x, 0.2));
+    // a duckling below the bottom of the screen can't be hit, since you couldn't see it coming
+    const i = this.line.findIndex(c => spot(c).row > this.cam - 0.3 && this.hit(on(c), spot(c).x, 0.2));
     if (i >= 0) this.events.push({ type: 'lost', birds: this.line.splice(i) });
     if (this.hit(on(b), spot(b).x, 0.28)) { this.over = true; this.events.push({ type: 'over', why: 'hit', kind: this.lane(on(b)).kind }); }
     for (let r = b.row; r < b.row + 9; r++) { const L = this.lane(r); if (L.kind === 'rail') { const w = this.train(L).warn; if (w && !L.seen) this.events.push({ type: 'train', row: r }); L.seen = w; } }

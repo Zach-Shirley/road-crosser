@@ -12,7 +12,7 @@ A mother duck hops up an endless run of roads, cycle paths, railways and canals.
 
 - Hop with the arrow keys or WASD. On a phone, tap to hop up and swipe to hop any way.
 - Each new row is a point. A pond comes every 15 rows and banks your line: 1 duckling is 5 points, 2 are 15, 3 are 30, 4 are 50, 5 are 75.
-- If a vehicle hits your line, that duckling and the ones behind it run off. If it hits the mother duck, the run is over.
+- If a vehicle hits your line, that duckling and the ones behind it run off. If it hits the mother duck, the run is over. Ducklings too far back to see are safe.
 - Ducks can swim. Canals carry you along, so watch for boats. Red lights flash before a train.
 - The view creeps upward, and the fox gets you if you fall off the bottom.
 - Traffic gets faster and busier as you go, and the season changes every 30 rows.

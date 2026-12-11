@@ -1,5 +1,5 @@
 import './style.css';
-import { COLS, Game, SPAN, bankPoints, spot, type Bird } from './engine';
+import { COLS, Game, SPAN, bankPoints, setCols, spot, type Bird } from './engine';
 import { drawBush, drawDuck, drawFox, drawItem, drawLane, drawTrain, season } from './art';
 import { sfx } from './audio';
 import { isMusicOn, isMuted, setMusic, setMuted, unlock } from './sound';
@@ -11,6 +11,8 @@ const save = { best: 0, rows: 0, home: 0, learned: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* a broken save starts fresh */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
+const fit = () => setCols(innerWidth > innerHeight ? 13 : 9);
+fit();
 let game = new Game(7);
 let state: 'menu' | 'play' | 'paused' | 'over' = 'menu';
 let W = 0, H = 0, S = 40, left = 0, dpr = 1, clock = 0, shake = 0, deadAt = 0, deadWhy = '', hops = 0;
@@ -22,7 +24,7 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 function resize() {
   dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = `${W}px`; cv.style.height = `${H}px`;
-  S = Math.min(W / COLS, Math.max(H / 12.5, 34)); left = (W - COLS * S) / 2;
+  S = Math.min(W / COLS, Math.max(H / (W > H ? 14 : 12.5), 34)); game.view = H / S; left = (W - COLS * S) / 2;
 }
 addEventListener('resize', resize); resize();
 
@@ -63,6 +65,11 @@ function draw() {
   for (const q of runaways) at(q.row, () => { g.translate(q.x + 0.5, -0.16 - Math.abs(Math.sin(q.t * 12)) * 0.5); drawDuck(g, 0.62, Math.sign(q.vx), true, clock, false, true); });
   const gap = game.duck.row - game.cam, p = spot(game.duck);
   if (state !== 'menu' && game.started && (gap < 1.9 || (game.over && deadWhy === 'fox'))) { const rise = game.over ? Math.min(1, (clock - deadAt) * 3) : Math.min(0.75, (1.9 - gap) / 2); g.save(); g.translate(left + (p.x + 0.5) * S, H + S * (0.9 - rise * 1.1)); drawFox(g, S * 1.15, clock); g.restore(); }
+  const below = state === 'play' ? game.line.filter(c => spot(c).row < game.cam - 0.3) : [];
+  if (below.length) { // ducklings still following, out of sight
+    const x = Math.max(60, Math.min(W - 60, left + (below[0].x + 0.5) * S)), y = H - 24; g.font = '900 15px ui-rounded, system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = 'rgba(20,24,40,.85)'; g.beginPath(); g.roundRect(x - 44, y - 16, 88, 32, 16); g.fill(); g.fillStyle = '#ffe36b'; g.fillText(`🐥 +${below.length} ▼`, x, y + 5);
+  }
   for (const b of bits) { g.globalAlpha = Math.max(0, 1 - b.t / 0.8); g.fillStyle = b.color; g.beginPath(); g.ellipse(left + (b.x + 0.5) * S, H - (b.row - game.cam + 0.5) * S, b.r * S, b.r * S * 0.6, b.t * 6, 0, 7); g.fill(); }
   g.textAlign = 'center'; g.lineJoin = 'round';
   for (const q of pops) { g.globalAlpha = Math.max(0, Math.min(1, 2.2 - q.t * 2)); g.font = `900 ${Math.max(17, S * 0.42)}px ui-rounded, system-ui, sans-serif`; const x = Math.max(70, Math.min(W - 70, left + (q.x + 0.5) * S)), y = H - (q.row - game.cam + 1.2) * S - q.t * S; g.lineWidth = 5; g.strokeStyle = 'rgba(30,24,40,.85)'; g.strokeText(q.text, x, y); g.fillStyle = q.hue; g.fillText(q.text, x, y); }
@@ -95,7 +102,7 @@ function events() {
     case 'hop': sfx('hop'); hops++; break;
     case 'bump': sfx('bump'); break;
     case 'chick': sfx('chick', e.n); burst(e.x, e.row, '#ffe98a', 8); say(e.x, e.row, e.n === 1 ? '+1 duckling' : `${e.n} ducklings!`, '#ffe36b'); break;
-    case 'lost': sfx('lost', e.birds.length); for (const b of e.birds) { const p = spot(b); burst(p.x, p.row, '#ffe98a', 6); runaways.push({ x: p.x, row: p.row, vx: (p.x < 4 ? -1 : 1) * (5 + Math.random() * 2), t: 0 }); } say(spot(e.birds[0]).x, spot(e.birds[0]).row, e.birds.length > 1 ? `${e.birds.length} ran off!` : 'It ran off!', '#ffb3a0'); break;
+    case 'lost': sfx('lost', e.birds.length); for (const b of e.birds) { const p = spot(b); burst(p.x, p.row, '#ffe98a', 6); runaways.push({ x: p.x, row: p.row, vx: (p.x < (COLS - 1) / 2 ? -1 : 1) * (5 + Math.random() * 2), t: 0 }); } say(spot(e.birds[0]).x, spot(e.birds[0]).row, e.birds.length > 1 ? `${e.birds.length} ran off!` : 'It ran off!', '#ffb3a0'); break;
     case 'bank': sfx('bank', e.n); burst(game.duck.x, e.row, '#bfe9ff', 18); banner(`+${e.points}`, e.n === 1 ? 'One duckling home safe' : `${e.n} ducklings home safe!`); save.home += e.n; save.learned |= 2; store(); break;
     case 'pond': sfx('pond'); say(game.duck.x, game.duck.row, 'A pond!'); break;
     case 'train': sfx('bell'); break;
@@ -132,7 +139,7 @@ function hints() {
 function banner(text: string, small = '') { const b = $('banner'); b.textContent = text; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 
 function start() {
-  game = new Game(); bestAtPause = null; hudTag = ''; shownSeason = ''; acc = hops = 0; pops.length = bits.length = runaways.length = 0;
+  fit(); game = new Game(); resize(); bestAtPause = null; hudTag = ''; shownSeason = ''; acc = hops = 0; pops.length = bits.length = runaways.length = 0;
   state = 'play'; show(null); $('hud').hidden = false; hud();
 }
 /** quitting or restarting mid-run still counts towards the best score */
@@ -141,7 +148,7 @@ function pause() { if (state !== 'play') return; state = 'paused'; bestAtPause ?
 function resume() { if (state !== 'paused') return; state = 'play'; show(null); last = performance.now(); }
 const OVER = ['menu', 'how', 'paused', 'end'];
 function show(id: string | null) { for (const o of OVER) $(o).hidden = o !== id; (document.activeElement as HTMLElement | null)?.blur(); sync(); }
-function menu() { state = 'menu'; $('hud').hidden = true; $('hint').hidden = true; game = new Game(11); game.cam = 1; show('menu'); }
+function menu() { state = 'menu'; $('hud').hidden = true; $('hint').hidden = true; fit(); game = new Game(11); resize(); game.cam = 1; show('menu'); }
 function sync() {
   $('records').textContent = save.best ? `Best score ${save.best}. ${save.home} duckling${save.home === 1 ? '' : 's'} brought home.` : '';
   for (const id of ['mute', 'mute2', 'mute3']) { $(id).textContent = id === 'mute' ? (isMuted() ? '🔇' : '🔊') : isMuted() ? '🔇 Sound off' : '🔊 Sound on'; $(id).setAttribute('aria-pressed', String(!isMuted())); }
