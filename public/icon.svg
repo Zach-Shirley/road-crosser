@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#86cf63"/><rect y="120" width="512" height="272" fill="#565c6b"/>
+  <g fill="#fff" opacity=".75"><rect x="20" y="248" width="90" height="16"/><rect x="180" y="248" width="90" height="16"/><rect x="340" y="248" width="90" height="16"/></g>
+  <g stroke="#2a2436" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(300 420) scale(330)" stroke-width=".05"><path d="M-.5-.5Q-.36-.34-.2-.42Q.02-.5.06-.62L.36-.6Q.44-.12.02-.1Q-.42-.1-.5-.5Z" fill="#fff8ec"/><ellipse cx="-.08" cy="-.29" rx=".21" ry=".13" fill="#e2d4bd"/><path d="M.4-.84Q.66-.86.68-.76Q.6-.66.4-.68Z" fill="#f7962d"/><circle cx=".22" cy="-.78" r=".24" fill="#fff8ec"/><path d="M.36-1Q.14-1.12-.02-.9Q-.08-.66.1-.56Q.1-.84.36-1Z" fill="#e24b5b"/><circle cx=".3" cy="-.82" r=".03" fill="#2a2436"/></g>
+    <g transform="translate(90 420) scale(190)" stroke-width=".06"><path d="M-.5-.5Q-.36-.34-.2-.42Q.02-.5.06-.62L.36-.6Q.44-.12.02-.1Q-.42-.1-.5-.5Z" fill="#ffd84d"/><ellipse cx="-.08" cy="-.29" rx=".21" ry=".13" fill="#f5bd2e"/><path d="M.4-.84Q.66-.86.68-.76Q.6-.66.4-.68Z" fill="#f7962d"/><circle cx=".22" cy="-.78" r=".24" fill="#ffd84d"/><circle cx=".3" cy="-.82" r=".03" fill="#2a2436"/></g>
+  </g>
+</svg>

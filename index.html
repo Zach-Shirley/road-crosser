@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#4f9a4c" />
+    <meta name="description" content="Road Crosser: lead a growing line of ducklings across busy roads, canals and railways to the next pond. A longer line is worth far more, if you can keep it together." />
+    <meta property="og:title" content="Road Crosser" />
+    <meta property="og:description" content="Lead your ducklings across busy roads, canals and railways to the next pond." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Road Crosser</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div class="pill"><b id="score">0</b></div>
+      <div class="pill">🐥 <b id="chicks">0</b> <small id="worth"></small></div>
+      <div class="grow"></div>
+      <button class="pill icon" id="mute" type="button" aria-label="Sound">🔊</button>
+      <button class="pill icon" id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="hint" id="hint" hidden></div>
+
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <h1 class="logo">Road <span>Crosser</span></h1>
+        <p class="tag">Find your ducklings, cross the busy roads, and lead the whole line safely to the next pond.</p>
+        <button class="btn primary" id="play" type="button">Play</button>
+        <button class="btn" id="how-btn" type="button">How to play</button>
+        <div class="row"><button class="chip" id="mute2" type="button">🔊 Sound on</button><button class="chip" id="music" type="button">♪ Music on</button></div>
+        <p class="records" id="records"></p>
+      </div>
+    </section>
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <ul class="how">
+          <li><b>Tap</b> to hop up and <b>swipe</b> to hop any way, or use the <b>arrow keys</b>.</li>
+          <li>Ducklings follow you in a line. Reach a <b>pond</b> to bring them home.</li>
+          <li>A longer line pays far more: 1 duckling is 5 points, 3 are 30, 5 are 75.</li>
+          <li>If something hits your line, that duckling and all the ones behind it run off.</li>
+          <li>Ducks can swim! Canals carry you along, so watch out for boats. Red lights mean a train.</li>
+          <li>Keep moving. There's a <b>fox</b> behind you.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+    <section class="overlay" id="paused" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resume" type="button">Resume</button>
+        <button class="btn" id="restart" type="button">Restart</button>
+        <button class="btn" id="quit" type="button">Menu</button>
+        <div class="row"><button class="chip" id="mute3" type="button">🔊 Sound on</button><button class="chip" id="music3" type="button">♪ Music on</button></div>
+      </div>
+    </section>
+    <section class="overlay" id="end" hidden>
+      <div class="panel">
+        <h2 id="end-title">Quack!</h2>
+        <p class="end-score" id="end-score"></p>
+        <p class="tag" id="end-text"></p>
+        <button class="btn primary" id="again" type="button">Try again</button>
+        <button class="btn" id="end-menu" type="button">Menu</button>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
