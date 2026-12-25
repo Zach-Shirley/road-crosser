@@ -182,6 +182,7 @@ addEventListener('pointermove', e => {
 addEventListener('pointerup', e => { if (from && e.pointerId === from.id) { if (!from.used && state === 'play') game.press('u'); from = null; } });
 addEventListener('pointercancel', () => { from = null; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('blur', () => pause());   // clicking into another window pauses too
 addEventListener('contextmenu', e => e.preventDefault());
 
 menu(); requestAnimationFrame(frame);
