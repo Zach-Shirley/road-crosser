@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, Game, POND_EVERY, SPAN, bankPoints } from '../src/engine';
+import { BRIDGE, COLS, Game, POND_EVERY, SPAN, bankPoints } from '../src/engine';
 import { hop } from './bot';
 
 const DT = 1 / 60;
 const settle = (g: Game, n = 12) => { for (let i = 0; i < n; i++) g.step(DT); };
 /** an empty, safe version of a game: every row is plain grass */
-function meadow() { const g = new Game(5); for (let r = -4; r < 60; r++) { const L = g.lane(r); if (r % POND_EVERY || r <= 0) L.kind = 'grass'; L.items = []; L.bush.clear(); L.chick = -1; } return g; }
+function meadow() { const g = new Game(5); for (let r = -4; r < 60; r++) { const L = g.lane(r); if (r % POND_EVERY || r <= 0) L.kind = 'grass'; L.items = []; L.bush.clear(); L.chick = -1; if (L.bridge >= 0) L.bridge = 0; } return g; }
 
 describe('the way up', () => {
   it('bushes never close off the path', () => {
@@ -50,6 +50,26 @@ describe('ducklings', () => {
     for (let i = 0; i < POND_EVERY; i++) { g.press('u'); settle(g); }
     expect(g.line.length).toBe(0); expect(g.banked).toBe(3); expect(g.score).toBe(POND_EVERY + bankPoints(3));
     expect(bankPoints(4)).toBeGreaterThan(2 * bankPoints(2));
+  });
+});
+describe('the bridge', () => {
+  it('is part of every pond, leaves water beside it, and the row before is clear', () => {
+    const g = new Game(3), at = new Set<number>();
+    for (let k = 1; k < 30; k++) { const L = g.lane(k * POND_EVERY); expect(L.bridge).toBeGreaterThanOrEqual(0); expect(L.bridge + BRIDGE).toBeLessThanOrEqual(COLS); at.add(L.bridge); const b = g.lane(k * POND_EVERY - 1).bush; for (let c = 0; c < COLS; c++) expect(b.has(c)).toBe(false); }
+    expect(at.size).toBeGreaterThan(3); expect(g.lane(POND_EVERY + 1).bridge).toBe(-1);
+  });
+  it('keeps the line, which then pays more at the next pond', () => {
+    const g = meadow(); for (const r of [1, 2, 17]) g.lane(r).chick = r === 17 ? 1 : 4;
+    for (let i = 0; i < POND_EVERY - 1; i++) { g.press('u'); settle(g); }
+    for (let i = 0; i < 3; i++) { g.press('l'); settle(g); }
+    g.drain(); g.press('u'); settle(g); expect(g.line.length).toBe(2); expect(g.bonus).toBe(0); expect(g.drain().find(e => e.type === 'keep')).toMatchObject({ n: 2 });
+    g.press('u'); settle(g); g.press('u'); settle(g); expect(g.line.length).toBe(3);
+    for (let i = 0; i < 4; i++) { g.press('r'); settle(g); } for (let i = 0; i < 13; i++) { g.press('u'); settle(g); }
+    expect(g.duck.row).toBe(30); expect(g.bonus).toBe(bankPoints(3));
+  });
+  it('stepping off the bridge into the water banks the line', () => {
+    const g = meadow(); g.lane(1).chick = 4; for (let i = 0; i < POND_EVERY - 1; i++) { g.press('u'); settle(g); }
+    g.press('l'); settle(g); g.press('l'); settle(g); g.press('u'); settle(g); expect(g.line.length).toBe(1); g.press('r'); settle(g); expect(g.banked).toBe(1);
   });
 });
 describe('danger', () => {

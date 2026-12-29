@@ -8,12 +8,13 @@ export let COLS = 9, EDGE = (SPAN - COLS) / 2;
 export function setCols(n: 9 | 13) { COLS = n; EDGE = (SPAN - n) / 2; }
 export type LaneKind = 'grass' | 'road' | 'bike' | 'rail' | 'canal' | 'pond';
 export interface Item { off: number; len: number; tint: number }
-export interface Lane { row: number; kind: LaneKind; dir: 1 | -1; speed: number; flow: number; items: Item[]; bush: Set<number>; chick: number; period: number; phase: number; seen: boolean }
+export interface Lane { row: number; kind: LaneKind; dir: 1 | -1; speed: number; flow: number; items: Item[]; bush: Set<number>; chick: number; period: number; phase: number; seen: boolean; bridge: number }   // bridge: first column of the footbridge over a pond, or -1
 export interface Bird { row: number; x: number; fr: number; fx: number; h: number; face: -1 | 1 }
 export type Event =
   | { type: 'hop' } | { type: 'bump' } | { type: 'chick'; x: number; row: number; n: number } | { type: 'lost'; birds: Bird[] }
-  | { type: 'bank'; n: number; points: number; row: number } | { type: 'pond' } | { type: 'train'; row: number } | { type: 'over'; why: 'hit' | 'fox'; kind: LaneKind };
+  | { type: 'bank'; n: number; points: number; row: number } | { type: 'pond' } | { type: 'keep'; n: number } | { type: 'train'; row: number } | { type: 'over'; why: 'hit' | 'fox'; kind: LaneKind };
 export const POND_EVERY = 15;
+export const BRIDGE = 3;   // columns wide
 export const HOP = 0.13;
 export const bankPoints = (n: number) => 5 * n * (n + 1) / 2;
 
@@ -57,7 +58,7 @@ export class Game {
         kind = this.kind; this.left--;
       }
     }
-    const L: Lane = { row, kind, dir: r() < 0.5 ? 1 : -1, speed: 0, flow: 0, items: [], bush: new Set(), chick: -1, period: 0, phase: r() * 10, seen: false };
+    const L: Lane = { row, kind, dir: r() < 0.5 ? 1 : -1, speed: 0, flow: 0, items: [], bush: new Set(), chick: -1, period: 0, phase: r() * 10, seen: false, bridge: -1 };
     const fill = (n: number, len: () => number, gap: number) => {   // n things around the loop, at least `gap` apart
       const ls = Array.from({ length: n }, len); let spare = SPAN - ls.reduce((a, b) => a + b, 0) - n * gap, x = r() * SPAN;
       for (let i = 0; i < n; i++) { const extra = i === n - 1 ? 0 : r() * spare * 0.6; spare -= extra; L.items.push({ off: x, len: ls[i], tint: Math.floor(r() * 6) }); x += ls[i] + gap + extra; }
@@ -74,8 +75,12 @@ export class Game {
       for (let c = 1; c < 9; c++) for (const q of [-c, COLS - 1 + c]) if (r() < 0.4) L.bush.add(q);
       if (row > 1 && r() < (row < 8 ? 0.95 : 0.7)) { const c = Math.floor(r() * COLS); if (!L.bush.has(c)) L.chick = c; }
     }
+    // every pond has a footbridge beside the water, and nothing blocks the way to either
+    if (kind === 'pond') L.bridge = Math.floor(((row * 7919) % 97) / 97 * (COLS - BRIDGE + 1));
+    if (row > 0 && row % POND_EVERY === POND_EVERY - 1) for (let c = 0; c < COLS; c++) L.bush.delete(c);
     this.lanes.set(row, L);
   }
+  onBridge(L: Lane, x: number) { return L.bridge >= 0 && x > L.bridge - 0.6 && x < L.bridge + BRIDGE - 0.4; }
   /** where the left end of a vehicle is right now */
   itemX(L: Lane, it: Item) { return mod(it.off + L.dir * L.speed * this.t, SPAN) - EDGE - it.len / 2; }
   /** trains: -1 nothing, 0..1 lights flashing, or the x of the train's centre */
@@ -146,7 +151,9 @@ export class Game {
       this.line.push({ row: tail.row, x: tail.x, fr: L.row, fx: L.chick, h: 0, face: 1 });
       L.chick = -1; this.events.push({ type: 'chick', x: b.x, row: b.row, n: this.line.length });
     }
-    if (L.kind === 'pond') {
+    if (L.kind === 'pond' && this.onBridge(L, b.x)) {      // over the bridge: the line stays with you
+      if (this.line.length) this.events.push({ type: 'keep', n: this.line.length });
+    } else if (L.kind === 'pond') {
       if (this.line.length) {
         const n = this.line.length, points = bankPoints(n); this.bonus += points; this.banked += n; this.line = [];
         this.events.push({ type: 'bank', n, points, row: b.row });

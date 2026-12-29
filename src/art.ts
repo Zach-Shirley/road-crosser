@@ -1,4 +1,4 @@
-import { COLS, Game, type Item, type Lane } from './engine';
+import { BRIDGE, COLS, Game, type Item, type Lane } from './engine';
 
 type G = CanvasRenderingContext2D;
 const INK = '#2a2436';
@@ -57,6 +57,15 @@ export function drawLane(g: G, L: Lane, t: number, x0: number, x1: number, below
       break;
     }
   }
+}
+/** the footbridge over a pond, in the same cell units as drawLane */
+export function drawBridge(g: G, x: number) {
+  const w = BRIDGE; g.lineWidth = 0.05; g.strokeStyle = INK;
+  g.fillStyle = 'rgba(0,30,40,.3)'; g.fillRect(x + 0.06, -0.98, w + 0.06, 1.12);
+  g.fillStyle = '#c98d4f'; g.fillRect(x, -1.12, w, 1.24);
+  g.strokeStyle = 'rgba(90,50,20,.55)'; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(x, -1.12 + i * 0.207); g.lineTo(x + w, -1.12 + i * 0.207); g.stroke(); }
+  g.fillStyle = '#8a5526'; g.strokeStyle = INK;
+  for (const s of [x - 0.07, x + w - 0.07]) { g.fillRect(s, -1.3, 0.14, 1.4); g.strokeRect(s, -1.3, 0.14, 1.4); for (const y of [-1.36, 0]) { g.beginPath(); g.arc(s + 0.07, y, 0.13, 0, 7); g.fill(); g.stroke(); } }
 }
 export function drawBush(g: G, x: number, row: number) {
   const c = season(row), k = 0.9 + noise(x, row) * 0.25;

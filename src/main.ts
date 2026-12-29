@@ -1,6 +1,6 @@
 import './style.css';
-import { COLS, Game, SPAN, bankPoints, setCols, spot, type Bird } from './engine';
-import { drawBush, drawDuck, drawFox, drawItem, drawLane, drawTrain, season } from './art';
+import { BRIDGE, COLS, Game, SPAN, bankPoints, setCols, spot, type Bird } from './engine';
+import { drawBridge, drawBush, drawDuck, drawFox, drawItem, drawLane, drawTrain, season } from './art';
 import { sfx } from './audio';
 import { isMusicOn, isMuted, setMusic, setMuted, unlock } from './sound';
 
@@ -31,7 +31,7 @@ addEventListener('resize', resize); resize();
 /** put the origin at the bottom-left of column 0 in a row, in cell units */
 function at(row: number, fn: () => void) { g.save(); g.translate(left, H - (row - game.cam) * S); g.scale(S, S); fn(); g.restore(); }
 function bird(q: Bird, baby: boolean) {
-  const p = spot(q), k = game.lane(q.row).kind, swim = q.h >= 1 && (k === 'canal' || k === 'pond');
+  const p = spot(q), k = game.lane(q.row).kind, swim = q.h >= 1 && (k === 'canal' || (k === 'pond' && !game.onBridge(game.lane(q.row), q.x)));
   at(p.row, () => {
     g.translate(p.x + 0.5, -0.16);
     const up = Math.sin(Math.min(1, q.h) * Math.PI) * 0.38;
@@ -43,7 +43,7 @@ function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#6fbf5a'; g.fillRect(0, 0, W, H);
   g.save(); g.translate((Math.random() - 0.5) * shake * 12, (Math.random() - 0.5) * shake * 12);
   const lo = Math.floor(game.cam) - 1, hi = Math.ceil(game.cam + H / S) + 1, x0 = -left / S - 0.2, x1 = (W - left) / S + 0.2;
-  for (let r = hi; r >= lo; r--) { const L = game.lane(r); at(r, () => drawLane(g, L, game.t, x0, x1, game.lane(r - 1), L.kind === 'rail' ? game.train(L) : { warn: false, x: null })); }
+  for (let r = hi; r >= lo; r--) { const L = game.lane(r); at(r, () => drawLane(g, L, game.t, x0, x1, game.lane(r - 1), L.kind === 'rail' ? game.train(L) : { warn: false, x: null })); if (L.bridge >= 0) at(r, () => drawBridge(g, L.bridge)); }
   for (let r = hi; r >= lo; r--) {
     const L = game.lane(r);
     at(r, () => {
@@ -70,10 +70,21 @@ function draw() {
     const x = Math.max(60, Math.min(W - 60, left + (below[0].x + 0.5) * S)), y = H - 24; g.font = '900 15px ui-rounded, system-ui, sans-serif'; g.textAlign = 'center';
     g.fillStyle = 'rgba(20,24,40,.85)'; g.beginPath(); g.roundRect(x - 44, y - 16, 88, 32, 16); g.fill(); g.fillStyle = '#ffe36b'; g.fillText(`🐥 +${below.length} ▼`, x, y + 5);
   }
+  signs();
   for (const b of bits) { g.globalAlpha = Math.max(0, 1 - b.t / 0.8); g.fillStyle = b.color; g.beginPath(); g.ellipse(left + (b.x + 0.5) * S, H - (b.row - game.cam + 0.5) * S, b.r * S, b.r * S * 0.6, b.t * 6, 0, 7); g.fill(); }
   g.textAlign = 'center'; g.lineJoin = 'round';
   for (const q of pops) { g.globalAlpha = Math.max(0, Math.min(1, 2.2 - q.t * 2)); g.font = `900 ${Math.max(17, S * 0.42)}px ui-rounded, system-ui, sans-serif`; const x = Math.max(70, Math.min(W - 70, left + (q.x + 0.5) * S)), y = H - (q.row - game.cam + 1.2) * S - q.t * S; g.lineWidth = 5; g.strokeStyle = 'rgba(30,24,40,.85)'; g.strokeText(q.text, x, y); g.fillStyle = q.hue; g.fillText(q.text, x, y); }
   g.globalAlpha = 1; g.restore();
+}
+/** as you near a pond with ducklings: what the water pays now, and what the bridge is for */
+function signs() {
+  if (state !== 'play' || !game.line.length) return;
+  const row = (Math.floor(game.duck.row / 15) + (game.duck.row % 15 ? 1 : 0)) * 15; if (row < 15 || row === game.duck.row || row - game.duck.row > 8) return;
+  const L = game.lane(row); if (L.kind !== 'pond' || L.bridge < 0) return;
+  const right = L.bridge < (COLS - BRIDGE) / 2, water = right ? (L.bridge + BRIDGE + COLS) / 2 : L.bridge / 2, y = H - (row - game.cam + 1.75) * S; if (y < 58) return;
+  g.font = `900 ${Math.max(14, Math.min(20, S * 0.36))}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center';
+  const sign = (cx: number, text: string, back: string, ink: string) => { const w = g.measureText(text).width + 22, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, left + cx * S)); g.fillStyle = back; g.beginPath(); g.roundRect(x - w / 2, y - 16, w, 32, 12); g.fill(); g.fillStyle = ink; g.fillText(text, x, y + 6); };
+  sign(water, `Home +${bankPoints(game.line.length)}`, '#0f7f74', '#fff'); sign(L.bridge + BRIDGE / 2, 'Keep going', '#7a4a20', '#ffe9c4');
 }
 function burst(x: number, row: number, color: string, n: number) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 1 + Math.random() * 2.5; bits.push({ x, row, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, t: 0, color, r: 0.05 + Math.random() * 0.07 }); } }
 const say = (x: number, row: number, text: string, hue = '#fff') => pops.push({ x, row, text, t: 0, hue });
@@ -104,6 +115,7 @@ function events() {
     case 'chick': sfx('chick', e.n); burst(e.x, e.row, '#ffe98a', 8); say(e.x, e.row, e.n === 1 ? '+1 duckling' : `${e.n} ducklings!`, '#ffe36b'); break;
     case 'lost': sfx('lost', e.birds.length); for (const b of e.birds) { const p = spot(b); burst(p.x, p.row, '#ffe98a', 6); runaways.push({ x: p.x, row: p.row, vx: (p.x < (COLS - 1) / 2 ? -1 : 1) * (5 + Math.random() * 2), t: 0 }); } say(spot(e.birds[0]).x, spot(e.birds[0]).row, e.birds.length > 1 ? `${e.birds.length} ran off!` : 'It ran off!', '#ffb3a0'); break;
     case 'bank': sfx('bank', e.n); burst(game.duck.x, e.row, '#bfe9ff', 18); banner(`+${e.points}`, e.n === 1 ? 'One duckling home safe' : `${e.n} ducklings home safe!`); save.home += e.n; save.learned |= 2; store(); break;
+    case 'keep': sfx('pond'); say(game.duck.x, game.duck.row, `${e.n} still with you`, '#ffe36b'); break;
     case 'pond': sfx('pond'); say(game.duck.x, game.duck.row, 'A pond!'); break;
     case 'train': sfx('bell'); break;
     case 'over': deadWhy = e.why; deadAt = clock; state = 'over'; shake = e.why === 'hit' ? 1 : 0; sfx(e.why === 'hit' ? 'hit' : 'fox'); if (e.why === 'hit') burst(spot(game.duck).x, spot(game.duck).row, '#fff8ec', 26); finish(e.why, e.kind); break;
@@ -133,7 +145,7 @@ function hud() {
 function hints() {
   let text = '';
   if (!(save.learned & 1)) { text = coarse ? 'Tap to hop. Swipe to turn.' : 'Arrow keys to hop'; if (hops >= 4) { save.learned |= 1; store(); } }
-  else if (!(save.learned & 2) && game.line.length) text = 'Lead your ducklings to a pond!';
+  else if (!(save.learned & 2) && game.line.length) text = game.duck.row % 15 > 8 ? 'Swim to bank them, or take the bridge to build a longer line' : game.duck.row % 15 === 0 ? '' : 'Lead your ducklings to a pond!';
   const h = $('hint'); if (h.textContent !== text) h.textContent = text; h.hidden = !text;
 }
 function banner(text: string, small = '') { const b = $('banner'); b.textContent = text; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
