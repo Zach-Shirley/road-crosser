@@ -115,7 +115,7 @@ function events() {
     case 'chick': sfx('chick', e.n); burst(e.x, e.row, '#ffe98a', 8); say(e.x, e.row, e.n === 1 ? '+1 duckling' : `${e.n} ducklings!`, '#ffe36b'); break;
     case 'lost': sfx('lost', e.birds.length); for (const b of e.birds) { const p = spot(b); burst(p.x, p.row, '#ffe98a', 6); runaways.push({ x: p.x, row: p.row, vx: (p.x < (COLS - 1) / 2 ? -1 : 1) * (5 + Math.random() * 2), t: 0 }); } say(spot(e.birds[0]).x, spot(e.birds[0]).row, e.birds.length > 1 ? `${e.birds.length} ran off!` : 'It ran off!', '#ffb3a0'); break;
     case 'bank': sfx('bank', e.n); burst(game.duck.x, e.row, '#bfe9ff', 18); banner(`+${e.points}`, e.n === 1 ? 'One duckling home safe' : `${e.n} ducklings home safe!`); save.home += e.n; save.learned |= 2; store(); break;
-    case 'keep': sfx('pond'); say(game.duck.x, game.duck.row, `${e.n} still with you`, '#ffe36b'); break;
+    case 'keep': sfx('pond'); pops.length = 0; say(game.duck.x, game.duck.row, `${e.n} still with you`, '#ffe36b'); break;
     case 'pond': sfx('pond'); say(game.duck.x, game.duck.row, 'A pond!'); break;
     case 'train': sfx('bell'); break;
     case 'over': deadWhy = e.why; deadAt = clock; state = 'over'; shake = e.why === 'hit' ? 1 : 0; sfx(e.why === 'hit' ? 'hit' : 'fox'); if (e.why === 'hit') burst(spot(game.duck).x, spot(game.duck).row, '#fff8ec', 26); finish(e.why, e.kind); break;
