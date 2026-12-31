@@ -104,7 +104,7 @@ function frame(now: number) {
     while (runaways.length && runaways[0].t > 2.2) runaways.shift();
   }
   if (state === 'menu') { game.t += dt; game.cam += dt * 0.5; }
-  else if (state === 'play') { acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; game.step(1 / 120); } events(); hud(); hints(); }
+  else if (state === 'play') { acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; game.step(1 / 120); } events(); hud(); if (!game.over) hints(); }   // a finished run leaves no hint behind
   else if (state === 'over') game.t += dt;
   draw();
 }
@@ -146,7 +146,9 @@ function hints() {
   let text = '';
   if (!(save.learned & 1)) { text = coarse ? 'Tap to hop. Swipe to turn.' : 'Arrow keys to hop'; if (hops >= 4) { save.learned |= 1; store(); } }
   else if (!(save.learned & 2) && game.line.length) text = game.duck.row % 15 > 8 ? 'Swim to bank them, or take the bridge to build a longer line' : game.duck.row % 15 === 0 ? '' : 'Lead your ducklings to a pond!';
-  const h = $('hint'); if (h.textContent !== text) h.textContent = text; h.hidden = !text;
+  // newcomers who stand still hear about the fox before it pounces
+  if (save.rows < 40 && game.started && !game.over && game.duck.row - game.cam < 2.6) text = 'Keep hopping! A fox is behind you.';
+  const h = $('hint'); if (h.textContent !== text) h.textContent = text; h.hidden = !text; h.classList.toggle('up', text.startsWith('Keep'));   // at the top, clear of the duck and the next lanes
 }
 function banner(text: string, small = '') { const b = $('banner'); b.textContent = text; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 

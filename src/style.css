@@ -46,3 +46,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .logo { font-size: 34px; } .btn { min-height: 42px; padding: 8px 14px; } .how { gap: 3px; font-size: 13px; } .tag { font-size: 14px; } .end-score { font-size: 34px; }
 }
 
+/* big screens: score, hints and the menu readable from a desk */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .pill { height: 50px; padding: 0 18px; border-radius: 25px; } .pill b { font-size: 24px; } .pill small { font-size: 16px; } .icon { width: 50px; height: 50px; padding: 0; border-radius: 50%; } .hint { font-size: 20px; padding: 10px 20px; border-radius: 24px; }
+  .panel { width: 480px; } .tag, .how { font-size: 18px; } .btn { font-size: 18px; } .btn.primary { font-size: 21px; }
+}
+.hint.up { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 58px); background: rgba(150, 40, 20, 0.92); }
